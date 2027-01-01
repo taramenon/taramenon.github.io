@@ -164,22 +164,25 @@ function sprite(grid, cls = "", px = 1) {
   return `<svg class="${cls}" viewBox="0 0 ${w} ${rows.length}" width="${w * px}" height="${rows.length * px}" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
 }
 
+/* night mode: each closed eye is a small downward curve, mirrored on the 20-pixel face */
+const LIDS = `<g class="lids">${[[4, 6, 1], [5, 7, 2], [7, 6, 1], [12, 6, 1], [13, 7, 2], [15, 6, 1]].map(([x, y, w]) => `<rect class="px-K" x="${x}" y="${y}" width="${w}" height="1"/>`).join("")}</g>`;
+const Z = (x, y, s) => `<g class="z" transform="translate(${x} ${y}) scale(${s})"><path d="M0 0h4v1h-1v1h-1v1h2v1h-4v-1h1v-1h1v-1h-2z"/></g>`;
+
 /* Teeku sitting, with a two-frame tail to his right */
 function teekuSprite(px) {
   const body = sprite(TEEKU).replace(/^<svg[^>]*>|<\/svg>$/g, "");
   const tail = pts => pts.map(([x, y, w]) => `<rect class="px-D" x="${x}" y="${y}" width="${w}" height="1"/>`).join("");
-  const lids = [4, 14].map(x => `<rect class="px-K" x="${x + .0}" y="6" width="3" height="1"/>`).join("");
   return `<svg class="teeku" viewBox="0 0 25 23" width="${25 * px}" height="${23 * px}" shape-rendering="crispEdges" aria-hidden="true">
     <g class="tail-a">${tail([[22, 12, 2], [22, 13, 3], [22, 14, 3], [21, 15, 3], [20, 16, 4], [18, 17, 5], [18, 18, 4]])}</g>
     <g class="tail-b">${tail([[23, 15, 2], [22, 16, 3], [21, 17, 4], [18, 18, 6], [18, 19, 4]])}</g>
-    ${body}<g class="lids">${lids}</g></svg>`;
+    ${body}${LIDS}<g class="zzz">${Z(20, 1.5, .5)}${Z(22, -1.5, .75)}${Z(25, -5.5, 1)}</g></svg>`;
 }
 
 document.querySelectorAll("[data-tm]").forEach(el => (el.innerHTML = sprite(TM)));
 document.querySelectorAll("[data-icon]").forEach(el => (el.innerHTML = sprite(ICONS[el.dataset.icon])));
 document.querySelectorAll("[data-teeku]").forEach(el => (el.innerHTML = teekuSprite(4)));
 document.querySelectorAll("[data-teeku-head]").forEach(el => {
-  el.innerHTML = sprite(TEEKU.slice(0, 13)).replace("</svg>", '<g class="lids"><rect class="px-K" x="4" y="6" width="3" height="1"/><rect class="px-K" x="13" y="6" width="3" height="1"/></g></svg>');
+  el.innerHTML = sprite(TEEKU.slice(0, 13)).replace("</svg>", LIDS + "</svg>");
 });
 
 /* ---------- 2. SHARED GRID ---------- */
@@ -230,7 +233,8 @@ function pixelGrid(cv, cell) {
     "Imatinib docking in ABL kinase, drawn from crystal structure 1IEP."
   ];
   const ptr = { x: -999, y: -999, on: 0, want: 0, nx: 0, ny: 0 };
-  let ramp = ramps(), scene = 2, prev = 2, mix = 1, t = 0, since = 0, raf = 0, last = 0, visible = true, auto = !motionOff.matches, paused = motionOff.matches;
+  let ramp = ramps(), scene = 2, prev = 2, mix = 1, t = 0, since = 0, raf = 0, last = 0, visible = true;
+  let playing = false, until = 0, live = 0;   // still until a question is picked, the cursor moves over it, or Play is pressed
   let wide = true, V2, R2;
 
   /* --- drug: protein tube with the ligand docking into its pocket --- */
@@ -307,8 +311,8 @@ function pixelGrid(cv, cell) {
   }
   function tissue(V, R, time, dt) {
     const { cols, rows } = g, L = 26, c0 = wide ? Math.floor(T.pc * .36) : 0, span = T.pc - c0;
-    for (let p = 0; p < T.heat.length; p++) T.heat[p] = Math.max(0, T.heat[p] - dt * (T.hot[p] ? .05 : 1.6));
-    const n = Math.floor(since * 26) % (span * T.pr + 30), sr = Math.floor(n / span), sc = c0 + n % span;   // the scan
+    for (let p = 0; p < T.heat.length; p++) T.heat[p] = Math.max(0, T.heat[p] - dt * (T.hot[p] ? (playing ? .05 : 0) : 1.6));
+    const pass = span * T.pr + 30, n = playing ? Math.floor(since * 26) % pass : Math.min(pass, Math.floor(since * 26)), sr = Math.floor(n / span), sc = c0 + n % span;   // the scan
     if (sr < T.pr) for (let k = 0; k < 2; k++) if (sc - k >= c0) T.heat[sr * T.pc + sc - k] = 1;
     if (motionOff.matches) T.heat.fill(1);
     if (ptr.want) for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) {
@@ -339,7 +343,7 @@ function pixelGrid(cv, cell) {
       if (mx < 0 || my < 0 || mx >= mw || my >= mh) continue;
       const c = WORLD[my][mx], i = y * cols + x;
       if (c === ".") continue;
-      const d = Math.hypot(mx - 128, my - 27), wave = motionOff.matches ? 0 : Math.max(0, Math.sin(d * .16 - time * 1.5)) ** 6;
+      const d = Math.hypot(mx - 128, my - 27), wave = motionOff.matches ? 0 : Math.max(0, Math.sin(d * .16 - time * 1.5)) ** 6 * live;
       const near = ptr.on * clamp(1 - Math.hypot(x - ptr.x, y - ptr.y) / 20);
       if (c === "2") { V[i] = .86 + .14 * Math.sin(time * 2 + mx); R[i] = 1; }
       else V[i] = clamp(.3 + hash(mx, my) * .12 + wave * .34 * clamp(1 - d / 120) + near * .5);
@@ -350,10 +354,11 @@ function pixelGrid(cv, cell) {
   function frame(now) {
     raf = requestAnimationFrame(frame);
     if (now - last < 33) return;
-    const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
-    t += dt; since += dt; ptr.on += (ptr.want - ptr.on) * .14; mix = Math.min(1, mix + dt / .9);
-    if (auto && since > 11) go((scene + 1) % 3);
+    const dt = Math.min(.25, (now - last) / 1000 || 0); last = now;
+    since += dt; live = playing ? 1 : clamp((until - since) / 1.4);      // eases to a stop
+    t += dt * live; ptr.on += (ptr.want - ptr.on) * .14; mix = Math.min(1, mix + dt / .9);
     draw(dt);
+    if (!live && mix === 1 && !ptr.want && ptr.on < .01) { ptr.on = 0; draw(); stop(); }
   }
   function draw(dt = 0) {
     const { cols, rows } = g;
@@ -369,15 +374,16 @@ function pixelGrid(cv, cell) {
     }
     g.paint(ramp);
   }
-  function go(n, byUser) {
-    if (byUser) auto = false;
-    if (n !== scene) { prev = scene; scene = n; mix = motionOff.matches ? 1 : 0; since = motionOff.matches ? 9 : 0; if (n === 1) T.heat.fill(0); }
-    tabs.forEach((b, i) => b.setAttribute("aria-pressed", i === scene));
-    cap.textContent = captions[scene];
-    if (!raf) draw();
+  const SECONDS = () => [7, ((T.pc - (wide ? Math.floor(T.pc * .36) : 0)) * T.pr + 30) / 26, 5.5];   // how long each scene plays once
+  function go(n) {
+    if (!motionOff.matches) { prev = scene; mix = n === scene ? 1 : 0; since = 0; until = SECONDS()[n]; if (n === 1) T.heat.fill(0); }
+    scene = n; label();
+    motionOff.matches ? draw() : play();
   }
-  const play = () => { if (!raf && visible && !paused && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  function label() { tabs.forEach((b, i) => b.setAttribute("aria-pressed", i === scene)); cap.textContent = captions[scene]; }
+  const play = () => { if (!raf && visible && !document.hidden && !motionOff.matches) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+  const resume = () => { if (playing || since < until || mix < 1) play(); };
   function size() {
     wide = innerWidth >= 1024; g.size();
     const n = g.cols * g.rows; V2 = new Float32Array(n); R2 = new Uint8Array(n); zbuf = new Float32Array(n);
@@ -389,22 +395,22 @@ function pixelGrid(cv, cell) {
     if (e.pointerType === "touch") return;
     const r = cv.getBoundingClientRect();
     ptr.x = (e.clientX - r.left) / g.cell; ptr.y = (e.clientY - r.top) / g.cell;
-    ptr.nx = (e.clientX - r.left) / r.width - .7; ptr.ny = (e.clientY - r.top) / r.height - .5; ptr.want = 1;
+    ptr.nx = (e.clientX - r.left) / r.width - .7; ptr.ny = (e.clientY - r.top) / r.height - .5; ptr.want = 1; play();
   });
   box.addEventListener("pointerleave", () => (ptr.want = 0));
-  tabs.forEach((b, i) => b.addEventListener("click", () => go(i, true)));
+  tabs.forEach((b, i) => b.addEventListener("click", () => go(i)));
   pauseBtn.addEventListener("click", () => {
-    paused = !paused; paused ? stop() : play();
-    pauseBtn.textContent = paused ? "Play" : "Pause"; pauseBtn.setAttribute("aria-label", paused ? "Play animation" : "Pause animation");
+    playing = !playing; if (!playing) until = since + 1.4;
+    play(); pauseBtn.textContent = playing ? "Pause" : "Play"; pauseBtn.setAttribute("aria-label", playing ? "Pause animation" : "Play animation");
   });
   pauseBtn.hidden = motionOff.matches;
-  const seen = new IntersectionObserver(e => { visible = e[0].isIntersecting; visible ? play() : stop(); }); seen.observe(box);
-  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : play()));
+  const seen = new IntersectionObserver(e => { visible = e[0].isIntersecting; visible ? resume() : stop(); }); seen.observe(box);
+  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : resume()));
   const theme = new MutationObserver(recolor); theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   let wait, lastW = 0;
   addEventListener("resize", () => { if (innerWidth === lastW) return; lastW = innerWidth; clearTimeout(wait); wait = setTimeout(size, 120); });
-  recolor(); lastW = innerWidth; if (motionOff.matches) since = 9;
-  size(); go(scene); play();
+  recolor(); lastW = innerWidth; since = 99; until = 0;   // opens as a still image
+  size(); label();
 })();
 
 /* ---------- 4. NANOBUBBLE PANEL: ultrasound waves release a red cargo ---------- */
