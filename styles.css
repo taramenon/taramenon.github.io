@@ -74,6 +74,9 @@ svg { display: block; }
 .scene { position: absolute; inset: 0; overflow: hidden; }
 .scene { scroll-margin-top: 76px; }
 #lines { position: absolute; left: 0; top: 0; pointer-events: none; }
+.scene.still canvas { display: none; }
+.scene.still svg { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 62%; height: auto; }
+.px-1 { fill: var(--k1); } .px-2 { fill: var(--red); }
 .hero-text { position: relative; margin-block: auto; padding-block: 28px 8px; }
 h1 { font-size: clamp(2.9rem, 6.2vw, 5rem); line-height: 1; letter-spacing: -.035em; }
 .lede { font-size: clamp(1.15rem, 1.7vw, 1.35rem); line-height: 1.45; max-width: 25em; margin: 22px 0 12px; }
@@ -259,6 +262,7 @@ footer { margin-top: clamp(70px, 9vw, 120px); }
 @media (max-width: 1023px) {
   .stage { height: auto; }
   .hero-text { padding: 40px 0 0; }
+  .scene.still svg { width: 100%; }
   .scene { position: relative; inset: auto; order: 2; height: clamp(300px, 56vw, 460px); margin-top: 8px; }
   .stage { padding-bottom: 0; }
   .stage-foot { order: 3; justify-content: space-between; padding: 10px 0 24px; }
