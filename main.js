@@ -78,13 +78,18 @@ $$(".book").forEach(el => {
 SHELF.forEach(b => { if (b.img) new Image().src = `assets/pages/${b.img}.jpg`; });
 
 const unit = $("#shelf-unit");
+/* shrink with a transform, not CSS zoom: iPhone Safari zooms the books but leaves their titles full size */
+function scaleTier(t, r) {
+  t.style.transformOrigin = "0 100%"; t.style.transform = r < 1 ? `scale(${r})` : "";
+  t.style.marginRight = r < 1 ? `${-(1 - r) * t.offsetWidth}px` : ""; t.style.marginTop = r < 1 ? `${-(1 - r) * t.offsetHeight}px` : "";
+}
 function fitShelf() {
-  const tiers = $$(".tier-inner", unit); tiers.forEach(t => (t.style.zoom = 1)); unit.classList.remove("two-tier");
+  const tiers = $$(".tier-inner", unit); tiers.forEach(t => scaleTier(t, 1)); unit.classList.remove("two-tier");
   const W = unit.clientWidth, need = tiers.reduce((n, t) => n + t.offsetWidth, 0), z = r => (Math.floor(r * 1000) - 4) / 1000;
   if (need <= W) return;
-  if (W / need >= .8) return tiers.forEach(t => (t.style.zoom = z(W / need)));
+  if (W / need >= .8) return tiers.forEach(t => scaleTier(t, z(W / need)));
   unit.classList.add("two-tier");
-  tiers.forEach(t => { if (t.offsetWidth > W) t.style.zoom = z(W / t.offsetWidth); });
+  tiers.forEach(t => { if (t.offsetWidth > W) scaleTier(t, z(W / t.offsetWidth)); });
 }
 let fit; addEventListener("resize", () => { cancelAnimationFrame(fit); fit = requestAnimationFrame(fitShelf); });
 const teeku = $("#teeku");
