@@ -234,12 +234,12 @@ function pixelGrid(cv, cell) {
   const tabs = [...document.querySelectorAll(".q")], cap = document.getElementById("caption"), pauseBtn = document.getElementById("pause");
   const g = pixelGrid(cv, () => (innerWidth < 760 ? 3 : 5));
   const captions = [
-    "The eight SAARC countries in red. The lines are a nod to Julie Mehretu's Stadia II.",
+    "The eight SAARC countries in red. The lines are a nod to Julie Mehretu's Stadia II, one of my favorite art pieces.",
     "Simulated tissue, scanned patch by patch." + (matchMedia("(hover: hover)").matches ? " Move your cursor to inspect it." : ""),
     "Imatinib docking in ABL kinase, drawn from crystal structure 1IEP."
   ];
   const ptr = { x: -999, y: -999, on: 0, want: 0, nx: 0, ny: 0 };
-  let ramp = ramps(), scene = 2, prev = 2, mix = 1, t = 0, since = 0, raf = 0, last = 0, visible = true;
+  let ramp = ramps(), scene = 0, prev = 0, mix = 1, t = 0, since = 0, raf = 0, last = 0, visible = true;
   let playing = false, until = 0, live = 0;   // still until a question is picked, the cursor moves over it, or Play is pressed
   let wide = true, V2, R2;
 
@@ -449,7 +449,10 @@ function pixelGrid(cv, cell) {
     ptr.nx = (e.clientX - r.left) / r.width - .7; ptr.ny = (e.clientY - r.top) / r.height - .5; ptr.want = 1; play();
   });
   box.addEventListener("pointerleave", () => (ptr.want = 0));
-  tabs.forEach((b, i) => b.addEventListener("click", () => go(i)));
+  tabs.forEach((b, i) => b.addEventListener("click", () => {
+    go(i);
+    const art = cv.parentElement; if (art.getBoundingClientRect().top < 60) art.scrollIntoView({ block: "start" });   // on a phone the art can be off screen
+  }));
   pauseBtn.addEventListener("click", () => {
     playing = !playing; if (!playing) until = since + 1.4;
     play(); pauseBtn.textContent = playing ? "Pause" : "Play"; pauseBtn.setAttribute("aria-label", playing ? "Pause animation" : "Play animation");

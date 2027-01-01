@@ -67,6 +67,7 @@ svg { display: block; }
 /* hero */
 .stage { position: relative; overflow: hidden; height: clamp(520px, calc(100svh - 270px), 720px); display: flex; flex-direction: column; }
 .scene { position: absolute; inset: 0; overflow: hidden; }
+.scene { scroll-margin-top: 76px; }
 #lines { position: absolute; left: 0; top: 0; pointer-events: none; }
 .hero-text { position: relative; margin-block: auto; padding-block: 28px 8px; }
 .face { width: 76px; height: 76px; object-fit: cover; margin-bottom: 26px; background: #fff;
