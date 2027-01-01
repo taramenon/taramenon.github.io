@@ -168,6 +168,12 @@ function sprite(grid, cls = "", px = 1) {
 const LIDS = `<g class="lids">${[[4, 6, 1], [5, 7, 2], [7, 6, 1], [12, 6, 1], [13, 7, 2], [15, 6, 1]].map(([x, y, w]) => `<rect class="px-K" x="${x}" y="${y}" width="${w}" height="1"/>`).join("")}</g>`;
 const Z = (x, y, s) => `<g class="z" transform="translate(${x} ${y}) scale(${s})"><path d="M0 0h4v1h-1v1h-1v1h2v1h-4v-1h1v-1h1v-1h-2z"/></g>`;
 
+/* bold motion lines when he jumps, after Keith Haring; clear of the name above his head */
+const RAYS = `<g class="rays">${[[-6, 8, 4, 2], [22, 7, 4, 2],
+  [-3, 2, 2, 2], [-4, 1, 2, 2], [-5, 0, 2, 2], [-6, -1, 2, 2], [21, 2, 2, 2], [22, 1, 2, 2], [23, 0, 2, 2], [24, -1, 2, 2],
+  [0, -3, 2, 2], [-1, -4, 2, 2], [-1, -5, 2, 2], [-2, -6, 2, 2], [18, -3, 2, 2], [19, -4, 2, 2], [19, -5, 2, 2], [20, -6, 2, 2]]
+  .map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`).join("")}</g>`;
+
 /* Teeku sitting, with a two-frame tail to his right */
 function teekuSprite(px) {
   const body = sprite(TEEKU).replace(/^<svg[^>]*>|<\/svg>$/g, "");
@@ -175,7 +181,7 @@ function teekuSprite(px) {
   return `<svg class="teeku" viewBox="0 0 25 23" width="${25 * px}" height="${23 * px}" shape-rendering="crispEdges" aria-hidden="true">
     <g class="tail-a">${tail([[22, 12, 2], [22, 13, 3], [22, 14, 3], [21, 15, 3], [20, 16, 4], [18, 17, 5], [18, 18, 4]])}</g>
     <g class="tail-b">${tail([[23, 15, 2], [22, 16, 3], [21, 17, 4], [18, 18, 6], [18, 19, 4]])}</g>
-    ${body}${LIDS}<g class="zzz">${Z(20, 1.5, .5)}${Z(22, -1.5, .75)}${Z(25, -5.5, 1)}</g></svg>`;
+    ${body}${LIDS}${RAYS}<g class="zzz">${Z(20, 1.5, .5)}${Z(22, -1.5, .75)}${Z(25, -5.5, 1)}</g></svg>`;
 }
 
 document.querySelectorAll("[data-tm]").forEach(el => (el.innerHTML = sprite(TM)));
@@ -228,7 +234,7 @@ function pixelGrid(cv, cell) {
   const tabs = [...document.querySelectorAll(".q")], cap = document.getElementById("caption"), pauseBtn = document.getElementById("pause");
   const g = pixelGrid(cv, () => (innerWidth < 760 ? 3 : 5));
   const captions = [
-    "Land mask on a 2 degree grid. The eight SAARC countries are in red.",
+    "The eight SAARC countries in red. The lines are a nod to Julie Mehretu's Stadia II.",
     "Simulated tissue, scanned patch by patch." + (matchMedia("(hover: hover)").matches ? " Move your cursor to inspect it." : ""),
     "Imatinib docking in ABL kinase, drawn from crystal structure 1IEP."
   ];
@@ -335,9 +341,54 @@ function pixelGrid(cv, cell) {
   }
 
   /* --- world map, with a slow wave spreading from South Asia --- */
+  /* fine lines over the map, after Julie Mehretu's Stadia II: stadium tiers and ribs, long sweeps, a few heavy marks.
+     They are drawn for the look of it and do not stand for data. Points are in map units, on a full-resolution layer. */
+  const LINES = [], over = document.getElementById("lines"), pen = over.getContext("2d");
+  const ring = (a, k) => [104 + Math.cos(a) * (50 + k * 5), 84 + Math.sin(a) * (40 + k * 4.4)];
+  for (let k = 0; k < 14; k++) for (let part = 0; part < 2; part++) {
+    const a0 = Math.PI * (1.03 + part * .5 + hash(k, part) * .16), a1 = a0 + Math.PI * (.2 + hash(part + 9, k) * .26), pts = [];
+    for (let a = a0; a < a1; a += .03) pts.push(ring(a, k));
+    LINES.push({ pts, w: .8, o: .42, at: .2 + k * .08 + part * .3 });
+  }
+  for (let k = 0; k < 34; k++) {
+    const a = Math.PI * (1.08 + k * .025), r = Math.floor(hash(k, 20) * 9);
+    LINES.push({ pts: [ring(a, r), ring(a, r + 2 + Math.floor(hash(k, 21) * 4))], w: .8, o: .42, at: .8 + k * .04 });
+  }
+  for (let k = 0; k < 24; k++) {
+    const x0 = 20 + hash(k, 40) * 60, y0 = -6 + hash(k, 41) * 92, x1 = 176, y1 = -8 + hash(k, 42) * 88, pts = [];
+    const bx = 2 * (126 + (hash(k, 43) - .5) * 30) - (x0 + x1) / 2, by = 2 * (28 + (hash(k, 44) - .5) * 30) - (y0 + y1) / 2;
+    for (let u = 0; u <= 1; u += .02) pts.push([(1 - u) ** 2 * x0 + 2 * u * (1 - u) * bx + u * u * x1, (1 - u) ** 2 * y0 + 2 * u * (1 - u) * by + u * u * y1]);
+    LINES.push({ pts, w: k % 6 ? .9 : 1.6, o: k % 6 ? .5 : .8, at: 1 + k * .08, red: k % 8 === 3 });
+  }
+  for (let k = 0; k < 11; k++) {
+    const x = 78 + hash(k, 60) * 84, y = 4 + hash(k, 61) * 60, a = -.9 + hash(k, 62) * 1.1, n = 3 + hash(k, 63) * 6;
+    LINES.push({ pts: [[x, y], [x + Math.cos(a) * n, y + Math.sin(a) * n]], w: 3 + hash(k, 64) * 3, o: 1, at: 2.4 + k * .1, red: k % 2 === 0 });
+  }
+  const mapBox = () => { const { cols, rows } = g, sc = wide ? Math.min(1, cols * .68 / 170) : cols / 176; return [wide ? cols - 172 * sc : 0, (rows - WORLD.length * sc) / 2 - rows * .01, sc]; };
+  let inked = false;
+  function drawLines() {
+    const show = scene === 0 ? mix : prev === 0 && mix < 1 ? 1 - mix : 0;
+    if (!show && !inked) return;
+    const d = Math.min(2, devicePixelRatio || 1), W = g.cols * g.cell, H = g.rows * g.cell;
+    if (over.width !== Math.round(W * d) || over.height !== Math.round(H * d)) { over.width = Math.round(W * d); over.height = Math.round(H * d); over.style.width = W + "px"; over.style.height = H + "px"; }
+    pen.setTransform(d, 0, 0, d, 0, 0); pen.globalCompositeOperation = "source-over"; pen.clearRect(0, 0, W, H); inked = show > 0;
+    if (!show) return;
+    const [x0, y0, sc] = mapBox(), at = p => [(x0 + p[0] * sc) * g.cell, (y0 + p[1] * sc) * g.cell], clock = scene === 0 ? since : 99;
+    const ink = `rgb(${ramp.ink[3]})`, red = `rgb(${ramp.red[3]})`;
+    LINES.forEach((l, n) => {
+      if (!wide && l.w < 2 && (n >> 1) % 2) return;                          // half as many on a phone
+      const reach = smooth(0, 1.6, clock - l.at) * (l.pts.length - 1); if (!reach) return;
+      pen.beginPath(); pen.moveTo(...at(l.pts[0]));
+      for (let i = 0; i < reach; i++) { const a = l.pts[i], b = l.pts[i + 1], f = Math.min(1, reach - i); pen.lineTo(...at([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f])); }
+      pen.strokeStyle = l.red ? red : ink; pen.globalAlpha = l.o * show; pen.lineWidth = wide ? l.w : l.w * .65; pen.stroke();
+    });
+    pen.globalAlpha = 1; pen.globalCompositeOperation = "destination-in";      // fade behind the text and at the edges
+    const fade = (x1, y1, stops) => { const f = pen.createLinearGradient(0, 0, x1, y1); stops.forEach(([p, o]) => f.addColorStop(p, `rgba(0,0,0,${o})`)); pen.fillStyle = f; pen.fillRect(0, 0, W, H); };
+    if (wide) fade(W, 0, [[0, 0], [.42, 0], [.6, 1], [1, 1]]);
+    fade(0, H, [[0, 0], [.16, 1], [.78, 1], [.95, 0], [1, 0]]);
+  }
   function world(V, R, time) {
-    const { cols, rows } = g, mw = WORLD[0].length, mh = WORLD.length;
-    const sc = wide ? Math.min(1, cols * .68 / 170) : cols / 176, x0 = wide ? cols - 172 * sc : 0, y0 = (rows - mh * sc) / 2 - rows * .01;
+    const { cols, rows } = g, mw = WORLD[0].length, mh = WORLD.length, [x0, y0, sc] = mapBox();
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const mx = Math.floor((x - x0) / sc), my = Math.floor((y - y0) / sc);
       if (mx < 0 || my < 0 || mx >= mw || my >= mh) continue;
@@ -372,7 +423,7 @@ function pixelGrid(cv, cell) {
       const fy = scene === 1 || mix < 1 ? smooth(0, .22, (rows - y) / rows) * smooth(-.02, .16, y / rows) : 1;
       for (let x = 0; x < cols; x++, i++) g.V[i] *= fy * (wide ? smooth(.34, .56, x / cols) : 1);
     }
-    g.paint(ramp);
+    g.paint(ramp); drawLines();
   }
   const SECONDS = () => [7, ((T.pc - (wide ? Math.floor(T.pc * .36) : 0)) * T.pr + 30) / 26, 5.5];   // how long each scene plays once
   function go(n) {
