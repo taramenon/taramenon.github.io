@@ -37,7 +37,7 @@ p { margin: 0; }
 .sub { font: 500 1.05rem/1.4 var(--sans); letter-spacing: 0; }
 
 /* a light print grain over the whole page, a little stronger in dark mode */
-body::after { content: ""; position: fixed; inset: 0; z-index: 90; pointer-events: none; background: url(assets/grain.png) 0 0 / 128px; opacity: .045; }
+body::after { content: ""; position: fixed; inset: 0; z-index: 90; pointer-events: none; background: url(assets/grain.png) 0 0 / 128px; opacity: .17; }
 [data-theme="dark"] body::after { opacity: .1; }
 @media print, (prefers-contrast: more) { body::after { display: none; } }
 
