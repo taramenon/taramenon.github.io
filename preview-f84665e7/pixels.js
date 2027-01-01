@@ -233,8 +233,9 @@ function pixelGrid(cv, cell) {
   const cv = document.getElementById("field"), box = document.getElementById("stage");
   const tabs = [...document.querySelectorAll(".q")], cap = document.getElementById("caption"), pauseBtn = document.getElementById("pause");
   const g = pixelGrid(cv, () => (innerWidth < 760 ? 3 : 5));
+  const STADIA = "https://collection.carnegieart.org/objects/3229aff9-ee40-4ef0-9789-106221a25892";   // Carnegie Museum of Art
   const captions = [
-    "The eight SAARC countries in red. The lines are a nod to Julie Mehretu's Stadia II, one of my favorite art pieces.",
+    `South Asia in red. The lines are inspired by Julie Mehretu's <a href="${STADIA}" target="_blank" rel="noopener">Stadia II</a>, one of my favorite paintings.`,
     "Simulated tissue, scanned patch by patch." + (matchMedia("(hover: hover)").matches ? " Move your cursor to inspect it." : ""),
     "Imatinib docking in ABL kinase, drawn from crystal structure 1IEP."
   ];
@@ -431,7 +432,7 @@ function pixelGrid(cv, cell) {
     scene = n; label();
     motionOff.matches ? draw() : play();
   }
-  function label() { tabs.forEach((b, i) => b.setAttribute("aria-pressed", i === scene)); cap.textContent = captions[scene]; }
+  function label() { tabs.forEach((b, i) => b.setAttribute("aria-pressed", i === scene)); cap.innerHTML = captions[scene]; }
   const play = () => { if (!raf && visible && !document.hidden && !motionOff.matches) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
   const resume = () => { if (playing || since < until || mix < 1) play(); };

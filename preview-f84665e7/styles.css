@@ -36,6 +36,11 @@ p { margin: 0; }
 .skip:focus { left: 12px; }
 .sub { font: 500 1.05rem/1.4 var(--sans); letter-spacing: 0; }
 
+/* a light print grain over the whole page, a little stronger in dark mode */
+body::after { content: ""; position: fixed; inset: 0; z-index: 90; pointer-events: none; background: url(assets/grain.png) 0 0 / 128px; opacity: .045; }
+[data-theme="dark"] body::after { opacity: .1; }
+@media print, (prefers-contrast: more) { body::after { display: none; } }
+
 /* sprites */
 .px-R { fill: var(--red); } .px-I { fill: currentColor; }
 .px-G { fill: var(--gold); } .px-D { fill: var(--gold-dark); } .px-L { fill: var(--gold-light); } .px-C { fill: var(--cream); }
@@ -74,11 +79,13 @@ svg { display: block; }
   clip-path: polygon(8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px), 0 8px, 4px 8px, 4px 4px, 8px 4px); }
 h1 { font-size: clamp(2.9rem, 6.2vw, 5rem); line-height: 1; letter-spacing: -.035em; }
 .lede { font-size: clamp(1.15rem, 1.7vw, 1.35rem); line-height: 1.45; max-width: 25em; margin: 22px 0 12px; }
-.role { color: var(--muted); font-size: 16px; }
+.role { color: var(--muted); font-size: 16px; max-width: 28em; text-wrap: balance; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 16px; margin-top: 24px; }
 .links a { display: inline-block; padding: 8px 0 5px; border-bottom: 2px solid var(--line); }
 .links a:hover { border-color: var(--red); color: var(--red); }
 .stage-foot { position: relative; display: flex; justify-content: flex-end; align-items: baseline; gap: 18px; padding-bottom: 14px; font-size: 13.5px; color: var(--muted); }
+.stage-foot p a { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
+.stage-foot p a:hover { color: var(--red); }
 .stage-foot p, .stage-foot button { background: var(--bg); padding: 2px 6px; }
 .stage-foot button { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); padding-block: 8px; }
 .questions-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
